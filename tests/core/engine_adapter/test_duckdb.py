@@ -68,6 +68,14 @@ def test_replace_query_pandas(adapter: EngineAdapter, duck_conn):
     pd.testing.assert_frame_equal(adapter.fetchdf("SELECT * FROM test_table"), df)
 
 
+def test_insert_pandas_after_fetchone(adapter: EngineAdapter, duck_conn):
+    columns_to_types = {"a": exp.DataType.build("long")}
+    adapter.create_table("test_table", columns_to_types)
+    assert adapter.fetchone("SELECT a FROM tbl") == (1,)
+    adapter.insert_append("test_table", pd.DataFrame({"a": [2, 3]}), columns_to_types)
+    assert duck_conn.execute("SELECT a FROM test_table ORDER BY a").fetchall() == [(2,), (3,)]
+
+
 def test_set_current_catalog(make_mocked_engine_adapter: t.Callable, duck_conn):
     adapter = make_mocked_engine_adapter(DuckDBEngineAdapter)
     adapter.set_current_catalog("test_catalog")
